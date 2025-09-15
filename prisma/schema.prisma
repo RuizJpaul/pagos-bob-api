@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Pago {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  monto     Float
+  estado    EstadoPago @default(PENDIENTE)
+  fechaPago DateTime  @default(now())
+
+  // Relaciones
+  usuario   Usuario   @relation(fields: [userId], references: [id])
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  email     String   @unique
+  pagos     Pago[]
+  saldos    Saldo[]
+  reembolsos Reembolso[]
+  historial Historial[]
+}
+
+model Saldo {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  retenido  Float    @default(0)
+  disponible Float   @default(0)
+  aplicado  Float    @default(0)
+
+  usuario   Usuario  @relation(fields: [userId], references: [id])
+}
+
+model Reembolso {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  monto      Float
+  estado     EstadoReembolso @default(PENDIENTE)
+  fechaSolicitud DateTime @default(now())
+
+  usuario   Usuario @relation(fields: [userId], references: [id])
+}
+
+model Historial {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tipo      String   // "pago", "reembolso", "penalidad"
+  monto     Float
+  fecha     DateTime @default(now())
+
+  usuario   Usuario  @relation(fields: [userId], references: [id])
+}
+
+enum EstadoPago {
+  PENDIENTE
+  VALIDADO
+  RETENIDO
+  APLICADO
+  PENALIZADO
+}
+
+enum EstadoReembolso {
+  PENDIENTE
+  PROCESADO
+}
